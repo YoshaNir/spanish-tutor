@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Spanish Tutor AI</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav id="sidebar">
+  <div class="logo">
+    <span class="logo-flag">🇪🇸</span>
+    <div>
+      <div class="logo-text">Spanish Tutor</div>
+      <div class="logo-sub">Powered by Claude AI</div>
+    </div>
+  </div>
+  <nav>
+    <div class="nav-item active" data-page="dashboard">
+      <span class="icon">🏠</span><span>Dashboard</span>
+    </div>
+    <div class="nav-item" data-page="conversation">
+      <span class="icon">💬</span><span>Conversation</span>
+    </div>
+    <div class="nav-item" data-page="exam">
+      <span class="icon">📝</span><span>Take Exam</span>
+    </div>
+    <div class="nav-item" data-page="progress">
+      <span class="icon">📈</span><span>Progress</span>
+    </div>
+    <div class="nav-item" data-page="settings">
+      <span class="icon">⚙️</span><span>Settings</span>
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <p>Daily streak</p>
+    <div id="streak-badge">🔥 <span id="streak-num">0</span> days</div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div id="main">
+
+  <!-- ── Dashboard ── -->
+  <div id="dashboard-section" class="section active">
+    <div class="page-header">
+      <div>
+        <h1 id="dash-greeting">Buenos días!</h1>
+        <p id="dash-sub">Ready to practice Spanish today?</p>
+      </div>
+      <button class="btn btn-primary" onclick="navigate('conversation')">
+        🎤 Start Practicing
+      </button>
+    </div>
+    <div class="page-content">
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-sessions">—</div>
+          <div class="stat-label">Total Sessions</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-score">—</div>
+          <div class="stat-label">Avg Exam Score</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-level">—</div>
+          <div class="stat-label">Current Level</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-streak">—</div>
+          <div class="stat-label">Day Streak</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <div class="card">
+          <div class="card-title">🎯 Level Progress</div>
+          <div id="level-label" style="font-size:18px;font-weight:700;margin-bottom:8px"></div>
+          <div class="level-bar-wrap">
+            <div class="level-bar" id="level-bar" style="width:33%"></div>
+          </div>
+          <div class="level-labels">
+            <span>Beginner</span><span>Intermediate</span><span>Advanced</span>
+          </div>
+          <div style="margin-top:14px;display:flex;gap:8px">
+            <button class="btn btn-ghost" style="flex:1" onclick="navigate('exam')">📝 Take Exam</button>
+            <button class="btn btn-gold"  style="flex:1" onclick="navigate('conversation')">💬 Converse</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">⚡ Top Weaknesses</div>
+          <div id="weakness-list">
+            <div class="empty-state" style="padding:20px">
+              <p>Practice some conversations to track your weaknesses!</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:16px">
+        <div class="card-title">🚀 Quick Actions</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+          <button class="btn btn-ghost" onclick="navigate('conversation')">💬 Free Conversation</button>
+          <button class="btn btn-ghost" onclick="navigate('exam')">📝 Adaptive Exam</button>
+          <button class="btn btn-ghost" onclick="navigate('progress')">📈 View Progress</button>
+          <button class="btn btn-ghost" onclick="navigate('settings')">⚙️ Settings</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Conversation ── -->
+  <div id="conversation-section" class="section">
+    <div class="page-header">
+      <div>
+        <h1>Conversation Practice</h1>
+        <p>Speak or type in Spanish — Maestra Sol will respond and correct you</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost" onclick="clearChat()" id="clear-btn">🗑 Clear</button>
+        <button class="btn btn-primary" onclick="endConvSession()" id="end-btn" style="display:none">⏹ End Session</button>
+        <button class="btn btn-gold" onclick="startConvSession()" id="start-conv-btn">▶ Start Session</button>
+      </div>
+    </div>
+    <div class="page-content" style="display:flex;gap:0;padding:0;overflow:hidden;height:calc(100vh - 90px)">
+      <div style="flex:1;padding:16px 14px 16px 28px;display:flex;flex-direction:column;min-width:0;overflow:hidden">
+        <div class="conv-layout" style="height:100%">
+          <div class="chat-panel">
+            <div class="chat-messages" id="chat-messages">
+              <div class="empty-state" id="chat-empty">
+                <div class="big">🇪🇸</div>
+                <p>Click <strong>Start Session</strong>, then speak or type in Spanish.<br>
+                Maestra Sol will guide and correct you.</p>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <button class="mic-btn" id="mic-btn" onclick="toggleMic()" title="Hold to speak">🎤</button>
+              <textarea id="chat-input" placeholder="Write in Spanish..." rows="1"
+                onkeydown="handleChatKey(event)" oninput="autoResize(this)" disabled></textarea>
+              <button class="btn btn-primary" id="send-btn" onclick="sendChat()" disabled>Send</button>
+            </div>
+          </div>
+
+          <div class="corrections-panel">
+            <div class="corrections-header">
+              📋 Feedback & Corrections
+              <span id="session-score" style="margin-left:auto;font-size:12px;color:var(--muted)"></span>
+            </div>
+            <div class="corrections-body" id="corrections-body">
+              <div class="empty-state" style="padding:30px 10px">
+                <p>Corrections and tips will appear here as you practice.</p>
+              </div>
+            </div>
+            <div class="voice-toggle">
+              <div id="tts-toggle" class="toggle-switch on" onclick="toggleTTS()"></div>
+              <span>🔊 Auto-speak responses</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Exam ── -->
+  <div id="exam-section" class="section">
+    <div class="page-header">
+      <div>
+        <h1>Adaptive Exam</h1>
+        <p id="exam-subtitle">Tests tailored to your weaknesses</p>
+      </div>
+    </div>
+    <div class="page-content">
+
+      <!-- Start screen -->
+      <div id="exam-start" class="exam-start-view">
+        <div style="font-size:56px;margin-bottom:16px">📝</div>
+        <h2>Ready for your Spanish exam?</h2>
+        <p>The exam adapts to your level and focuses on your weakest areas. It has 8 questions covering vocabulary, grammar, translation, and conversation.</p>
+        <div class="weak-preview" id="exam-weak-preview"></div>
+        <button class="btn btn-gold" onclick="startExam()" id="exam-start-btn" style="font-size:15px;padding:12px 32px">
+          🚀 Generate My Exam
+        </button>
+      </div>
+
+      <!-- Exam in progress -->
+      <div id="exam-questions" class="exam-view">
+        <div class="exam-progress">
+          <div class="exam-progress-bar">
+            <div class="exam-progress-fill" id="exam-prog-fill" style="width:0%"></div>
+          </div>
+          <span class="exam-q-num" id="exam-q-num">1 / 8</span>
+        </div>
+        <div class="exam-card" id="exam-card">
+          <div class="exam-category" id="q-category"></div>
+          <div class="exam-question" id="q-text"></div>
+          <div id="q-answer-area"></div>
+          <div class="exam-nav">
+            <span class="exam-skip" onclick="skipQuestion()">Skip →</span>
+            <button class="btn btn-gold" onclick="nextQuestion()" id="exam-next-btn">Next Question →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div id="exam-results" class="results-view">
+        <div style="text-align:center;margin-bottom:24px">
+          <div class="score-circle" id="result-circle">
+            <div id="result-pct">—%</div>
+            <span>score</span>
+          </div>
+          <h2 id="result-summary" style="margin-bottom:8px"></h2>
+          <p id="result-subtitle" style="color:var(--muted)"></p>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px">
+          <div class="card">
+            <div class="card-title">✅ Strengths</div>
+            <div id="result-strengths"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">🔧 Areas to Improve</div>
+            <div id="result-improvements"></div>
+          </div>
+        </div>
+        <div class="card" id="result-recommendations" style="margin-bottom:20px">
+          <div class="card-title">💡 Recommendations</div>
+          <div id="result-recs-list"></div>
+        </div>
+        <div id="result-items"></div>
+        <div style="text-align:center;margin-top:24px;display:flex;gap:12px;justify-content:center">
+          <button class="btn btn-ghost" onclick="navigate('progress')">📈 View Progress</button>
+          <button class="btn btn-gold" onclick="resetExam()">🔄 New Exam</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ── Progress ── -->
+  <div id="progress-section" class="section">
+    <div class="page-header">
+      <div>
+        <h1>My Progress</h1>
+        <p>Track your Spanish learning journey over time</p>
+      </div>
+      <button class="btn btn-ghost" onclick="loadProgress()">↺ Refresh</button>
+    </div>
+    <div class="page-content">
+      <div class="progress-grid">
+        <div class="card">
+          <div class="card-title">📊 Exam Scores Over Time</div>
+          <div class="chart-wrap"><canvas id="scores-chart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚡ Weakness Categories</div>
+          <div class="chart-wrap"><canvas id="weakness-chart"></canvas></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-title">🕓 Recent Sessions</div>
+        <div id="sessions-list">
+          <div class="empty-state" style="padding:24px"><p>No sessions yet. Start practicing!</p></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Settings ── -->
+  <div id="settings-section" class="section">
+    <div class="page-header">
+      <div><h1>Settings</h1><p>Configure your tutor and preferences</p></div>
+    </div>
+    <div class="page-content">
+      <div class="settings-form">
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">🔑 Anthropic API Key</div>
+          <div class="field">
+            <label>API Key <span style="color:var(--red)">*</span></label>
+            <div class="api-key-wrap">
+              <input type="password" id="api-key-input" placeholder="sk-ant-...">
+              <span class="toggle-key-vis" onclick="toggleKeyVis()">👁</span>
+            </div>
+            <div id="key-status" style="font-size:12px;margin-top:5px"></div>
+          </div>
+          <button class="btn btn-primary" onclick="saveApiKey()">Save API Key</button>
+          <div id="key-save-status" class="save-status">✅ Saved!</div>
+          <p style="font-size:11px;color:var(--muted);margin-top:10px">
+            Get your key at <strong>console.anthropic.com</strong>. It's stored locally on your device only.
+          </p>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">👤 Your Profile</div>
+          <div class="field">
+            <label>Your Name</label>
+            <input type="text" id="profile-name" placeholder="Enter your name">
+          </div>
+          <div class="field">
+            <label>Spanish Level</label>
+            <select id="profile-level">
+              <option value="beginner">🌱 Beginner — Learning the basics</option>
+              <option value="intermediate">🌿 Intermediate — Can hold simple conversations</option>
+              <option value="advanced">🌳 Advanced — Complex grammar & rich vocabulary</option>
+            </select>
+          </div>
+          <button class="btn btn-ghost" onclick="saveProfile()">Save Profile</button>
+          <div id="profile-save-status" class="save-status">✅ Saved!</div>
+        </div>
+
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-title">🔊 Voice Settings</div>
+          <div class="field">
+            <label>TTS Voice</label>
+            <select id="voice-select"></select>
+          </div>
+          <div class="field">
+            <label>Speaking Speed</label>
+            <input type="range" id="tts-rate" min="0.5" max="1.5" step="0.1" value="0.9"
+              oninput="document.getElementById('rate-val').textContent=this.value+'x'">
+            <span id="rate-val" style="color:var(--muted);font-size:12px">0.9x</span>
+          </div>
+          <button class="btn btn-ghost" onclick="testVoice()">🔊 Test Voice</button>
+        </div>
+
+        <div class="danger-zone">
+          <h3>⚠️ Danger Zone</h3>
+          <p style="font-size:13px;color:var(--muted);margin-bottom:12px">
+            These actions cannot be undone.
+          </p>
+          <button class="btn btn-primary" onclick="confirmReset()">🗑 Reset All Progress</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<div id="toast"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
